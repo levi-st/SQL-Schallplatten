@@ -1,0 +1,3 @@
+-- TODO: MySQL-DDL fuer das finale ER-Modell eintragen.
+-- Tabellen: Kuenstler, Genre, Schallplatte, Schallplatte_Genre,
+-- Standort, Exemplar, Kunde, Reservierung, Ausleihe.
