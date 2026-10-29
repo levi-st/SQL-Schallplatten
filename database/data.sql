@@ -1,0 +1,2 @@
+-- TODO: Stammdaten, zwei Standorte und mindestens 51 Schallplatten einfuegen.
+-- Bilder ueber lokale Dateien oder stabile Bild-URLs referenzieren.
