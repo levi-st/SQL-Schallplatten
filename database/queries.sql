@@ -1,0 +1,2 @@
+-- TODO: Dokumentierte Beispielabfragen fuer M290.
+-- Erforderlich: SELECT mit JOIN, INSERT, UPDATE und DELETE.
