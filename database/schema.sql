@@ -28,3 +28,22 @@ CREATE TABLE kunde (
     email     VARCHAR(100) NOT NULL UNIQUE,
     telefon   VARCHAR(20)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE schallplatte (
+    schallplatte_id   INT AUTO_INCREMENT PRIMARY KEY,
+    titel             VARCHAR(150) NOT NULL,
+    erscheinungsjahr  YEAR,
+    beschreibung      TEXT,
+    bild_url          VARCHAR(255),
+    kuenstler_id      INT NOT NULL,
+    FOREIGN KEY (kuenstler_id) REFERENCES kuenstler(kuenstler_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Zwischentabelle für die n:m-Beziehung Schallplatte <-> Genre
+CREATE TABLE schallplatte_genre (
+    schallplatte_id  INT NOT NULL,
+    genre_id         INT NOT NULL,
+    PRIMARY KEY (schallplatte_id, genre_id),
+    FOREIGN KEY (schallplatte_id) REFERENCES schallplatte(schallplatte_id) ON DELETE CASCADE,
+    FOREIGN KEY (genre_id) REFERENCES genre(genre_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
