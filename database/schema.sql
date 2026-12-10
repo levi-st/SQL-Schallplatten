@@ -60,6 +60,7 @@ CREATE TABLE exemplar (
     FOREIGN KEY (standort_id) REFERENCES standort(standort_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 'abgeholt' wurde nachträglich ergänzt (ALTER TABLE): reservierte Verkaufs-Exemplare, die abgeholt und gekauft wurden
 CREATE TABLE reservierung (
     reservierung_id    INT AUTO_INCREMENT PRIMARY KEY,
     reserviert_am      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -67,7 +68,7 @@ CREATE TABLE reservierung (
     ausgeliehen_am     DATE,
     faellig_am         DATE,
     zurueckgegeben_am  DATE,
-    status             ENUM('reserviert', 'ausgeliehen', 'zurueckgegeben', 'storniert') NOT NULL DEFAULT 'reserviert',
+    status             ENUM('reserviert', 'ausgeliehen', 'zurueckgegeben', 'storniert', 'abgeholt') NOT NULL DEFAULT 'reserviert',
     kunde_id           INT NOT NULL,
     exemplar_id        INT NOT NULL,
     FOREIGN KEY (kunde_id) REFERENCES kunde(kunde_id),
