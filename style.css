@@ -1,0 +1,50 @@
+/* Ganz einfaches Grund-Design. Die richtige Gestaltung folgt im nächsten Semester. */
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+}
+
+nav {
+    margin: 8px 0 20px;
+}
+
+table {
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+th, td {
+    border: 1px solid #999;
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    background: #eee;
+}
+
+img {
+    max-width: 60px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+form.inline {
+    display: inline;
+}
+
+.meldung-ok {
+    color: green;
+}
+
+.meldung-fehler {
+    color: red;
+}
+
+.warnung td {
+    background: #fdd;
+}
