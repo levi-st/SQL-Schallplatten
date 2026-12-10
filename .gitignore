@@ -1,6 +1,16 @@
+# Echte Zugangsdaten: gibt es nur auf dem Server, nie im Repository
+config.php
 .env
 .env.*
 !.env.example
+
+# Hochgeladene Cover-Bilder bleiben auf dem Server (nur der leere Ordner ist im Repository)
+uploads/*
+!uploads/index.html
+
+# Editor- und Systemdateien
+.vscode/
+.idea/
 /vendor/
 /node_modules/
 .DS_Store
