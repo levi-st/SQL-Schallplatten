@@ -23,3 +23,6 @@ Live: https://m290.linus-diezig.bbzwinf.ch
 5. Live auf dem Server testen
 
 `config.php` gibt es nur auf dem Server und steht in `.gitignore`. Keine Passwörter committen.
+
+## Hinweis zur Versionsgeschichte
+Wir haben GitHub erst ab dem 10.12.2026 eingesetzt. Die Commits bis 10.12.2026 wurden auf Wunsch der Lehrperson nachtraeglich rekonstruiert und auf die Tage gelegt, an denen die jeweiligen Arbeitsschritte erledigt wurden.
