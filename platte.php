@@ -9,14 +9,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aktion = $_POST['aktion'];
 
     if ($aktion === 'exemplar_neu') {
-        // Verleih-Exemplare haben keinen Preis
         $preis = $_POST['verkaufspreis'];
-        if ($_POST['verwendungsart'] === 'verleih' || $preis === '') {
-            $preis = null;
+        if ($_POST['verwendungsart'] === 'verkauf' && $preis === '') {
+            $fehler = 'Verkaufs-Exemplare brauchen einen Preis.';
+        } else {
+            // Verleih-Exemplare haben keinen Preis
+            if ($_POST['verwendungsart'] === 'verleih') {
+                $preis = null;
+            }
+            $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
+                                   VALUES (?, ?, ?, ?, ?)');
+            $stmt->execute([$_POST['verwendungsart'], $_POST['zustand'], $preis, $id, $_POST['standort_id']]);
         }
-        $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
-                               VALUES (?, ?, ?, ?, ?)');
-        $stmt->execute([$_POST['verwendungsart'], $_POST['zustand'], $preis, $id, $_POST['standort_id']]);
     }
 
     if ($aktion === 'exemplar_loeschen') {

@@ -13,7 +13,8 @@
         <a href="index.php">Schallplatten</a> |
         <a href="platte_form.php">Neue Schallplatte</a> |
         <a href="reservierungen.php">Reservierungen</a> |
-        <a href="kunden.php">Kunden</a>
+        <a href="kunden.php">Kunden</a> |
+        <a href="stammdaten.php">Stammdaten</a>
     </nav>
 </header>
 <main>

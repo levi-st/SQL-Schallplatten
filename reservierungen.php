@@ -3,47 +3,50 @@ require 'db.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aktion = $_POST['aktion'];
-    $reservierungId = $_POST['reservierung_id'] ?? 0;
     $exemplarId = $_POST['exemplar_id'];
 
-    // Jede Aktion ändert zuerst die Reservierung und dann den Status des Exemplars
     if ($aktion === 'reservieren') {
-        $stmt = $pdo->prepare('INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
-                               VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), ?, ?)');
-        $stmt->execute([$_POST['kunde_id'], $exemplarId]);
-        $neuerStatus = 'reserviert';
-    }
+        // Nur reservieren, wenn das Exemplar noch frei ist
+        $stmt = $pdo->prepare("UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = ? AND status = 'verfuegbar'");
+        $stmt->execute([$exemplarId]);
+        if ($stmt->rowCount() === 1) {
+            $stmt = $pdo->prepare('INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
+                                   VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), ?, ?)');
+            $stmt->execute([$_POST['kunde_id'], $exemplarId]);
+        }
+    } else {
+        $reservierungId = $_POST['reservierung_id'];
 
-    if ($aktion === 'ausleihen') {
-        $stmt = $pdo->prepare("UPDATE reservierung
-                               SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(),
-                                   faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
-                               WHERE reservierung_id = ?");
+        if ($aktion === 'ausleihen') {
+            $stmt = $pdo->prepare("UPDATE reservierung
+                                   SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(),
+                                       faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
+                                   WHERE reservierung_id = ? AND status = 'reserviert'");
+            $neuerStatus = 'ausgeliehen';
+        }
+        if ($aktion === 'abholen') {
+            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'abgeholt'
+                                   WHERE reservierung_id = ? AND status = 'reserviert'");
+            $neuerStatus = 'verkauft';
+        }
+        if ($aktion === 'zurueckgeben') {
+            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
+                                   WHERE reservierung_id = ? AND status = 'ausgeliehen'");
+            $neuerStatus = 'verfuegbar';
+        }
+        if ($aktion === 'stornieren') {
+            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'storniert'
+                                   WHERE reservierung_id = ? AND status = 'reserviert'");
+            $neuerStatus = 'verfuegbar';
+        }
         $stmt->execute([$reservierungId]);
-        $neuerStatus = 'ausgeliehen';
-    }
 
-    if ($aktion === 'abholen') {
-        $stmt = $pdo->prepare("UPDATE reservierung SET status = 'abgeholt' WHERE reservierung_id = ?");
-        $stmt->execute([$reservierungId]);
-        $neuerStatus = 'verkauft';
+        // Exemplar nur ändern, wenn sich die Reservierung wirklich geändert hat (z. B. nicht beim Neuladen)
+        if ($stmt->rowCount() === 1) {
+            $stmt = $pdo->prepare('UPDATE exemplar SET status = ? WHERE exemplar_id = ?');
+            $stmt->execute([$neuerStatus, $exemplarId]);
+        }
     }
-
-    if ($aktion === 'zurueckgeben') {
-        $stmt = $pdo->prepare("UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
-                               WHERE reservierung_id = ?");
-        $stmt->execute([$reservierungId]);
-        $neuerStatus = 'verfuegbar';
-    }
-
-    if ($aktion === 'stornieren') {
-        $stmt = $pdo->prepare("UPDATE reservierung SET status = 'storniert' WHERE reservierung_id = ?");
-        $stmt->execute([$reservierungId]);
-        $neuerStatus = 'verfuegbar';
-    }
-
-    $stmt = $pdo->prepare('UPDATE exemplar SET status = ? WHERE exemplar_id = ?');
-    $stmt->execute([$neuerStatus, $exemplarId]);
 }
 
 // Alle Reservierungen mit Kunde und Platte (JOIN über 4 Tabellen)

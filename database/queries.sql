@@ -39,6 +39,24 @@ LEFT JOIN reservierung r ON k.kunde_id = r.kunde_id
 GROUP BY k.kunde_id, k.vorname, k.nachname, k.email, k.telefon
 ORDER BY k.nachname;
 
+-- stammdaten.php: Künstler, Genres und Standorte mit Anzahl (LEFT JOIN + GROUP BY)
+SELECT k.name, k.herkunftsland, COUNT(s.schallplatte_id) AS anzahl
+FROM kuenstler k
+LEFT JOIN schallplatte s ON k.kuenstler_id = s.kuenstler_id
+GROUP BY k.kuenstler_id, k.name, k.herkunftsland
+ORDER BY k.name;
+
+SELECT g.bezeichnung, COUNT(sg.schallplatte_id) AS anzahl
+FROM genre g
+LEFT JOIN schallplatte_genre sg ON g.genre_id = sg.genre_id
+GROUP BY g.genre_id, g.bezeichnung
+ORDER BY g.bezeichnung;
+
+SELECT st.name, st.adresse, st.plz, st.ort, COUNT(e.exemplar_id) AS anzahl
+FROM standort st
+LEFT JOIN exemplar e ON st.standort_id = e.standort_id
+GROUP BY st.standort_id, st.name, st.adresse, st.plz, st.ort;
+
 -- reservierungen.php: alle Reservierungen mit Kunde und Platte
 SELECT r.*, k.vorname, k.nachname, s.titel, e.verwendungsart
 FROM reservierung r
@@ -70,10 +88,10 @@ VALUES ('verkauf', 'neu', 34.90, 36, 1);
 INSERT INTO kunde (vorname, nachname, email, telefon)
 VALUES (NULL, 'Beispiel AG', 'info@beispiel.example.ch', NULL);
 
--- reservierungen.php: Reservierung mit 3 Tagen Abholfrist
+-- reservierungen.php: Exemplar sperren (nur wenn frei), dann Reservierung mit 3 Tagen Abholfrist
+UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = 130 AND status = 'verfuegbar';
 INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
 VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), 1, 130);
-UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = 130;
 
 
 -- ===== UPDATE =====
@@ -90,11 +108,12 @@ WHERE kunde_id = 1;
 -- reservierungen.php: ausleihen (14 Tage)
 UPDATE reservierung
 SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(), faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
-WHERE reservierung_id = 1;
+WHERE reservierung_id = 1 AND status = 'reserviert';
 UPDATE exemplar SET status = 'ausgeliehen' WHERE exemplar_id = 35;
 
 -- reservierungen.php: zurückgeben
-UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE() WHERE reservierung_id = 2;
+UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
+WHERE reservierung_id = 2 AND status = 'ausgeliehen';
 UPDATE exemplar SET status = 'verfuegbar' WHERE exemplar_id = 102;
 
 -- Cover den Platten zuordnen: siehe covers.sql
