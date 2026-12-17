@@ -4,7 +4,8 @@ config.php
 .env.*
 !.env.example
 
-# Hochgeladene Cover-Bilder bleiben auf dem Server (nur der leere Ordner ist im Repository)
+# Cover-Bilder: Die 51 Start-Cover sind mit `git add -f` im Repository.
+# Neue Bilder, die über die Website hochgeladen werden, bleiben nur auf dem Server.
 uploads/*
 !uploads/index.html
 
