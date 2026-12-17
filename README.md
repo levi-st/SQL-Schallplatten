@@ -8,12 +8,12 @@ Live: https://m290.linus-diezig.bbzwinf.ch
 - `index.php`, `platte.php`, `platte_form.php`, `kunden.php`, `reservierungen.php`, `auswertung.php` – Seiten der Web-GUI (PHP, HTML, CSS, JavaScript)
 - `db.php` – Datenbankverbindung (liest `config.php`)
 - `inc/` – Hilfsfunktionen (inkl. Bild-Upload), Kopf und Fuss jeder Seite
-- `uploads/` – hochgeladene Cover-Bilder (nur auf dem Server, nicht im Repository)
+- `uploads/` – Cover-Bilder (54 Start-Cover im Repository, neue Uploads nur auf dem Server)
 - `config.example.php` – Vorlage für die Zugangsdaten
-- `database/` – SQL-Schema, Beispieldaten und Abfragen
-- `docs/` – Konzept, Anforderungen und ER-Modell
-- `tests/` – Testfälle
-- `assets/` – Projektgrafiken und Logo
+- `database/` – Schema, SQL-Dump (`data.sql`), Cover-Zuordnung und alle Abfragen
+- `docs/` – Projektdokumentation (PDF und Word, 5 Seiten)
+- `tests/` – Testfälle mit Ergebnissen
+- `assets/` – Logo und ER-Diagramm
 
 ## Arbeitsweise
 1. GitHub Desktop: **Fetch origin** / **Pull origin**
