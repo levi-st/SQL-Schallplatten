@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Erstellungszeit: 17. Dez 2026 um 16:13
+-- Erstellungszeit: 17. Dez 2026 um 16:47
 -- Server-Version: 10.6.23-MariaDB-0ubuntu0.22.04.1
 -- PHP-Version: 8.4.28
 
@@ -79,7 +79,7 @@ INSERT INTO `exemplar` (`exemplar_id`, `verwendungsart`, `zustand`, `verkaufspre
 (35, 'verkauf', 'neu', 34.90, 'verkauft', 36, 1),
 (36, 'verkauf', 'neu', 34.90, 'verfuegbar', 37, 1),
 (37, 'verkauf', 'neu', 34.90, 'verfuegbar', 38, 1),
-(38, 'verkauf', 'neu', 34.90, 'verfuegbar', 39, 1),
+(38, 'verkauf', 'neu', 34.90, 'verkauft', 39, 1),
 (39, 'verkauf', 'neu', 34.90, 'verfuegbar', 40, 1),
 (40, 'verkauf', 'neu', 34.90, 'verfuegbar', 41, 1),
 (41, 'verkauf', 'neu', 34.90, 'verfuegbar', 42, 1),
@@ -281,7 +281,10 @@ INSERT INTO `reservierung` (`reservierung_id`, `reserviert_am`, `abholfrist`, `a
 (5, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 95),
 (6, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 108),
 (7, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 114),
-(8, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 119);
+(8, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 119),
+(9, '2026-12-17 16:44:01', '2026-12-20', '2026-12-17', '2026-12-31', '2026-12-17', 'zurueckgegeben', 7, 116),
+(10, '2026-12-17 16:44:07', '2026-12-20', NULL, NULL, NULL, 'storniert', 7, 38),
+(11, '2026-12-17 16:44:32', '2026-12-20', NULL, NULL, NULL, 'abgeholt', 7, 38);
 
 -- --------------------------------------------------------
 
@@ -547,7 +550,7 @@ ALTER TABLE `standort`
 -- AUTO_INCREMENT für Tabelle `exemplar`
 --
 ALTER TABLE `exemplar`
-  MODIFY `exemplar_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=140;
+  MODIFY `exemplar_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=141;
 
 --
 -- AUTO_INCREMENT für Tabelle `genre`
@@ -565,19 +568,19 @@ ALTER TABLE `kuenstler`
 -- AUTO_INCREMENT für Tabelle `kunde`
 --
 ALTER TABLE `kunde`
-  MODIFY `kunde_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `kunde_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT für Tabelle `reservierung`
 --
 ALTER TABLE `reservierung`
-  MODIFY `reservierung_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `reservierung_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT für Tabelle `schallplatte`
 --
 ALTER TABLE `schallplatte`
-  MODIFY `schallplatte_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=56;
+  MODIFY `schallplatte_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=57;
 
 --
 -- AUTO_INCREMENT für Tabelle `standort`
