@@ -1,33 +1,234 @@
-/* Einfaches Grund-Design. Die richtige Gestaltung folgt im M291. */
+/* SPINNIN' – schlicht, hell, mit Orange als Akzent */
+
+:root {
+    --papier: #f4f1ea;
+    --weiss: #ffffff;
+    --tinte: #1e1e1e;
+    --grau: #6b6b6b;
+    --linie: #e4ded3;
+    --orange: #f26b1d;
+    --orange-hell: #fde3cf;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: Arial, sans-serif;
-    margin: 20px;
+    margin: 0;
+    background: var(--papier);
+    color: var(--tinte);
+    font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
 }
 
+/* Kopfzeile */
+header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 32px;
+    background: var(--tinte);
+    color: var(--weiss);
+}
+
+header img {
+    width: 40px;
+}
+
+header strong {
+    font-size: 20px;
+    letter-spacing: 1px;
+    margin-right: auto;
+}
+
+nav {
+    font-size: 0; /* blendet die | zwischen den Links aus */
+}
+
+nav a {
+    font-size: 15px;
+    color: var(--weiss);
+    text-decoration: none;
+    margin: 0 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+}
+
+nav a:hover {
+    background: var(--orange);
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+/* Titel */
+h1 {
+    font-size: 36px;
+    font-weight: 300;
+    margin: 0 0 20px;
+}
+
+h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin: 36px 0 12px;
+}
+
+h2::before {
+    content: "■ ";
+    color: var(--orange);
+}
+
+a {
+    color: var(--tinte);
+}
+
+/* Tabellen als Karten */
 table {
+    width: 100%;
     border-collapse: collapse;
-    margin-bottom: 20px;
-}
-
-th, td {
-    border: 1px solid #999;
-    padding: 4px 8px;
-    text-align: left;
+    background: var(--weiss);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 24px;
 }
 
 th {
-    background: #eee;
+    background: var(--orange-hell);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    text-align: left;
+    padding: 10px 12px;
 }
 
-img {
-    width: 60px;
+td {
+    padding: 10px 12px;
+    border-top: 1px solid var(--linie);
+    vertical-align: middle;
+}
+
+tr:hover td {
+    background: #fbf8f3;
+}
+
+td img {
+    width: 56px;
+    border-radius: 4px;
+    display: block;
+}
+
+td form {
+    display: inline;
+}
+
+td button {
+    margin: 2px 4px 2px 0;
+}
+
+/* Formulare */
+form {
+    max-width: 520px;
+}
+
+table form {
+    max-width: none;
 }
 
 label {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--grau);
 }
 
+input,
+select,
+textarea {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 9px 12px;
+    font: inherit;
+    color: var(--tinte);
+    background: var(--weiss);
+    border: 1px solid var(--linie);
+    border-radius: 8px;
+}
+
+/* Genres nebeneinander statt untereinander */
+label:has(input[type="checkbox"]) {
+    display: inline-block;
+    margin-right: 18px;
+    color: var(--tinte);
+}
+
+input[type="checkbox"] {
+    display: inline;
+    width: auto;
+    margin-right: 6px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--orange);
+    border-color: var(--orange);
+}
+
+/* Suche auf der Startseite in einer Zeile */
+form[method="get"] {
+    display: flex;
+    gap: 8px;
+}
+
+form[method="get"] input {
+    margin-top: 0;
+}
+
+/* Knöpfe */
+button {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 18px;
+    color: var(--weiss);
+    background: var(--tinte);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--orange);
+}
+
+/* Löschen-Knöpfe (Formulare mit Sicherheitsfrage) */
+form[onsubmit] button {
+    color: var(--tinte);
+    background: transparent;
+    border: 1px solid var(--tinte);
+}
+
+form[onsubmit] button:hover {
+    color: var(--weiss);
+    background: #c0392b;
+    border-color: #c0392b;
+}
+
+/* Meldungen */
 .fehler {
-    color: red;
+    color: #a63a0b;
+}
+
+p.fehler {
+    padding: 10px 16px;
+    background: var(--orange-hell);
+    border-left: 4px solid var(--orange);
+    border-radius: 6px;
 }
