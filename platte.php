@@ -1,90 +1,47 @@
 <?php
-require __DIR__ . '/inc/functions.php';
+require 'db.php';
 
-$id = (int)($_GET['id'] ?? 0);
+$id = $_GET['id'] ?? 0;
+$fehler = '';
 
-// ================= Aktionen (Formulare senden per POST) =================
+// Formulare auf dieser Seite werden per POST gesendet
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $aktion    = $_POST['aktion'] ?? '';
-    $exemplarId = (int)($_POST['exemplar_id'] ?? 0);
+    $aktion = $_POST['aktion'];
 
-    try {
-        if ($aktion === 'exemplar_neu') {
-            // INSERT: neues Exemplar dieser Platte
-            $art      = $_POST['verwendungsart'] ?? '';
-            $zustand  = $_POST['zustand'] ?? '';
-            $standort = (int)($_POST['standort_id'] ?? 0);
-            $preis    = str_replace(',', '.', trim($_POST['verkaufspreis'] ?? ''));
-
-            if (!in_array($art, $VERWENDUNGSARTEN, true) || !in_array($zustand, $ZUSTAENDE, true) || $standort < 1) {
-                meldung('Bitte Verwendungsart, Zustand und Standort wählen.', 'fehler');
-            } elseif ($art === 'verkauf' && (!is_numeric($preis) || $preis <= 0)) {
-                meldung('Verkaufs-Exemplare brauchen einen gültigen Preis, z. B. 34.90.', 'fehler');
-            } else {
-                if ($art === 'verleih') {
-                    $preis = null;   // Verleih-Exemplare haben keinen Verkaufspreis
-                }
-                $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
-                                       VALUES (?, ?, ?, ?, ?)');
-                $stmt->execute([$art, $zustand, $preis, $id, $standort]);
-                meldung('Exemplar hinzugefügt.');
-            }
+    if ($aktion === 'exemplar_neu') {
+        // Verleih-Exemplare haben keinen Preis
+        $preis = $_POST['verkaufspreis'];
+        if ($_POST['verwendungsart'] === 'verleih' || $preis === '') {
+            $preis = null;
         }
+        $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
+                               VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$_POST['verwendungsart'], $_POST['zustand'], $preis, $id, $_POST['standort_id']]);
+    }
 
-        if ($aktion === 'preis') {
-            // UPDATE: Preis eines Verkaufs-Exemplars ändern
-            $preis = str_replace(',', '.', trim($_POST['verkaufspreis'] ?? ''));
-            if (!is_numeric($preis) || $preis <= 0) {
-                meldung('Ungültiger Preis.', 'fehler');
-            } else {
-                $stmt = $pdo->prepare("UPDATE exemplar SET verkaufspreis = ?
-                                       WHERE exemplar_id = ? AND verwendungsart = 'verkauf'");
-                $stmt->execute([$preis, $exemplarId]);
-                meldung('Preis geändert.');
-            }
-        }
-
-        if ($aktion === 'verkaufen') {
-            // UPDATE: Exemplar direkt im Laden verkauft
-            $stmt = $pdo->prepare("UPDATE exemplar SET status = 'verkauft'
-                                   WHERE exemplar_id = ? AND status = 'verfuegbar' AND verwendungsart = 'verkauf'");
-            $stmt->execute([$exemplarId]);
-            meldung('Exemplar als verkauft markiert.');
-        }
-
-        if ($aktion === 'exemplar_loeschen') {
-            // DELETE: Exemplar löschen (klappt nicht, wenn es Reservierungen dazu gibt)
+    if ($aktion === 'exemplar_loeschen') {
+        try {
             $stmt = $pdo->prepare('DELETE FROM exemplar WHERE exemplar_id = ?');
-            $stmt->execute([$exemplarId]);
-            meldung('Exemplar gelöscht.');
-        }
-
-        if ($aktion === 'platte_loeschen') {
-            // Bildname merken, damit wir die Datei nach dem Löschen entfernen können
-            $stmt = $pdo->prepare('SELECT bild_url FROM schallplatte WHERE schallplatte_id = ?');
-            $stmt->execute([$id]);
-            $bild = $stmt->fetchColumn();
-
-            // DELETE: Platte löschen. Genre-Zuordnungen verschwinden per ON DELETE CASCADE.
-            $stmt = $pdo->prepare('DELETE FROM schallplatte WHERE schallplatte_id = ?');
-            $stmt->execute([$id]);
-            bild_loeschen($bild);
-            meldung('Platte gelöscht.');
-            weiterleiten('index.php');
-        }
-    } catch (PDOException $fehler) {
-        // Fehlercode 23000 = ein Fremdschlüssel verhindert das Löschen
-        if ($fehler->getCode() === '23000') {
-            meldung('Löschen nicht möglich: Der Datensatz wird noch verwendet (Exemplare bzw. Reservierungen).', 'fehler');
-        } else {
-            meldung('Datenbankfehler: ' . $fehler->getMessage(), 'fehler');
+            $stmt->execute([$_POST['exemplar_id']]);
+        } catch (PDOException $e) {
+            $fehler = 'Löschen nicht möglich: Zu diesem Exemplar gibt es Reservierungen.';
         }
     }
-    weiterleiten('platte.php?id=' . $id);
+
+    if ($aktion === 'platte_loeschen') {
+        // Der Fremdschlüssel verhindert das Löschen, solange es noch Exemplare gibt
+        try {
+            $stmt = $pdo->prepare('DELETE FROM schallplatte WHERE schallplatte_id = ?');
+            $stmt->execute([$id]);
+            header('Location: index.php');
+            exit;
+        } catch (PDOException $e) {
+            $fehler = 'Löschen nicht möglich: Die Platte hat noch Exemplare.';
+        }
+    }
 }
 
-// ================= Daten laden =================
-// Platte mit Künstler (JOIN)
+// Platte mit Künstler laden
 $stmt = $pdo->prepare('SELECT s.*, k.name AS kuenstler, k.herkunftsland
                        FROM schallplatte s
                        JOIN kuenstler k ON s.kuenstler_id = k.kuenstler_id
@@ -93,152 +50,121 @@ $stmt->execute([$id]);
 $platte = $stmt->fetch();
 
 if (!$platte) {
-    meldung('Diese Platte gibt es nicht.', 'fehler');
-    weiterleiten('index.php');
+    exit('Diese Platte gibt es nicht.');
 }
 
-// Genres der Platte (JOIN über die Zwischentabelle)
+// Genres der Platte über die Zwischentabelle
 $stmt = $pdo->prepare('SELECT g.bezeichnung
                        FROM schallplatte_genre sg
                        JOIN genre g ON sg.genre_id = g.genre_id
-                       WHERE sg.schallplatte_id = ?
-                       ORDER BY g.bezeichnung');
+                       WHERE sg.schallplatte_id = ?');
 $stmt->execute([$id]);
 $genres = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
-// Exemplare mit Standortname (JOIN)
+// Exemplare mit Standort
 $stmt = $pdo->prepare('SELECT e.*, st.name AS standort
                        FROM exemplar e
                        JOIN standort st ON e.standort_id = st.standort_id
-                       WHERE e.schallplatte_id = ?
-                       ORDER BY e.standort_id, e.verwendungsart, e.exemplar_id');
+                       WHERE e.schallplatte_id = ?');
 $stmt->execute([$id]);
 $exemplare = $stmt->fetchAll();
 
-$standorte = $pdo->query('SELECT standort_id, name FROM standort ORDER BY standort_id')->fetchAll();
+$standorte = $pdo->query('SELECT standort_id, name FROM standort')->fetchAll();
 
 $seitentitel = $platte['titel'];
-require __DIR__ . '/inc/header.php';
+require 'header.php';
 ?>
 
 <p><a href="index.php">← zurück zur Liste</a></p>
 
-<h1><?= e($platte['titel']) ?></h1>
+<h1><?= htmlspecialchars($platte['titel']) ?></h1>
+
+<?php if ($fehler): ?>
+    <p class="fehler"><?= $fehler ?></p>
+<?php endif; ?>
 
 <table>
-    <tr><th>Cover</th><td>
-        <?php if ($platte['bild_url']): ?>
-            <img src="<?= e(bild_pfad($platte['bild_url'])) ?>" alt="Cover von <?= e($platte['titel']) ?>" style="max-width: 150px">
-        <?php else: ?>
-            kein Bild
-        <?php endif; ?>
-    </td></tr>
-    <tr><th>Künstler</th><td><?= e($platte['kuenstler']) ?> (<?= e($platte['herkunftsland']) ?>)</td></tr>
-    <tr><th>Jahr</th><td><?= e($platte['erscheinungsjahr']) ?></td></tr>
-    <tr><th>Genres</th><td><?= e(implode(', ', $genres)) ?></td></tr>
-    <tr><th>Beschreibung</th><td><?= e($platte['beschreibung']) ?></td></tr>
+    <tr>
+        <th>Cover</th>
+        <td>
+            <?php if ($platte['bild_url']): ?>
+                <img src="uploads/<?= htmlspecialchars($platte['bild_url']) ?>" alt="Cover" style="width: 150px">
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr><th>Künstler</th><td><?= htmlspecialchars($platte['kuenstler']) ?> (<?= htmlspecialchars($platte['herkunftsland'] ?? '') ?>)</td></tr>
+    <tr><th>Jahr</th><td><?= $platte['erscheinungsjahr'] ?></td></tr>
+    <tr><th>Genres</th><td><?= htmlspecialchars(implode(', ', $genres)) ?></td></tr>
+    <tr><th>Beschreibung</th><td><?= htmlspecialchars($platte['beschreibung'] ?? '') ?></td></tr>
 </table>
 
-<p>
-    <a href="platte_form.php?id=<?= $id ?>">Schallplatte bearbeiten</a>
-</p>
-<form method="post" class="loeschen-form">
+<a href="platte_form.php?id=<?= $id ?>">Schallplatte bearbeiten</a>
+
+<form method="post" onsubmit="return confirm('Schallplatte wirklich löschen?')">
     <input type="hidden" name="aktion" value="platte_loeschen">
     <button>Schallplatte löschen</button>
 </form>
 
 <h2>Exemplare (<?= count($exemplare) ?>)</h2>
-<?php if (count($exemplare) === 0): ?>
-    <p>Noch keine Exemplare.</p>
-<?php else: ?>
+
 <table>
-    <tr><th>ID</th><th>Standort</th><th>Verwendung</th><th>Zustand</th><th>Preis (CHF)</th><th>Status</th><th>Aktionen</th></tr>
-    <?php foreach ($exemplare as $ex): ?>
+    <tr>
+        <th>ID</th>
+        <th>Standort</th>
+        <th>Verwendung</th>
+        <th>Zustand</th>
+        <th>Preis (CHF)</th>
+        <th>Status</th>
+        <th></th>
+    </tr>
+    <?php foreach ($exemplare as $exemplar): ?>
         <tr>
-            <td><?= $ex['exemplar_id'] ?></td>
-            <td><?= e($ex['standort']) ?></td>
-            <td><?= anzeige($ex['verwendungsart']) ?></td>
-            <td><?= e($ex['zustand']) ?></td>
+            <td><?= $exemplar['exemplar_id'] ?></td>
+            <td><?= htmlspecialchars($exemplar['standort']) ?></td>
+            <td><?= $exemplar['verwendungsart'] ?></td>
+            <td><?= $exemplar['zustand'] ?></td>
+            <td><?= $exemplar['verkaufspreis'] ?></td>
+            <td><?= $exemplar['status'] ?></td>
             <td>
-                <?php if ($ex['verwendungsart'] === 'verkauf' && $ex['status'] === 'verfuegbar'): ?>
-                    <form method="post" class="inline">
-                        <input type="hidden" name="aktion" value="preis">
-                        <input type="hidden" name="exemplar_id" value="<?= $ex['exemplar_id'] ?>">
-                        <input type="text" name="verkaufspreis" value="<?= e($ex['verkaufspreis']) ?>" size="6" aria-label="Preis">
-                        <button>Preis speichern</button>
-                    </form>
-                <?php else: ?>
-                    <?= chf($ex['verkaufspreis']) ?>
-                <?php endif; ?>
-            </td>
-            <td><?= anzeige($ex['status']) ?></td>
-            <td>
-                <?php if ($ex['status'] === 'verfuegbar' && $ex['verwendungsart'] === 'verkauf'): ?>
-                    <form method="post" class="inline">
-                        <input type="hidden" name="aktion" value="verkaufen">
-                        <input type="hidden" name="exemplar_id" value="<?= $ex['exemplar_id'] ?>">
-                        <button>Verkaufen</button>
-                    </form>
-                <?php endif; ?>
-                <form method="post" class="inline loeschen-form">
+                <form method="post" onsubmit="return confirm('Exemplar wirklich löschen?')">
                     <input type="hidden" name="aktion" value="exemplar_loeschen">
-                    <input type="hidden" name="exemplar_id" value="<?= $ex['exemplar_id'] ?>">
+                    <input type="hidden" name="exemplar_id" value="<?= $exemplar['exemplar_id'] ?>">
                     <button>Löschen</button>
                 </form>
             </td>
         </tr>
     <?php endforeach; ?>
 </table>
-<?php endif; ?>
 
 <h2>Exemplar hinzufügen</h2>
+
 <form method="post">
     <input type="hidden" name="aktion" value="exemplar_neu">
     <label>Verwendung
-        <select name="verwendungsart" id="verwendungsart">
-            <?php foreach ($VERWENDUNGSARTEN as $v): ?>
-                <option value="<?= $v ?>"><?= anzeige($v) ?></option>
-            <?php endforeach; ?>
+        <select name="verwendungsart">
+            <option value="verkauf">Verkauf</option>
+            <option value="verleih">Verleih</option>
         </select>
     </label>
     <label>Zustand
         <select name="zustand">
-            <?php foreach ($ZUSTAENDE as $z): ?>
-                <option value="<?= e($z) ?>"><?= e($z) ?></option>
-            <?php endforeach; ?>
+            <option>neu</option>
+            <option>sehr gut</option>
+            <option>gut</option>
+            <option>gebraucht</option>
         </select>
     </label>
     <label>Standort
         <select name="standort_id">
-            <?php foreach ($standorte as $s): ?>
-                <option value="<?= $s['standort_id'] ?>"><?= e($s['name']) ?></option>
+            <?php foreach ($standorte as $standort): ?>
+                <option value="<?= $standort['standort_id'] ?>"><?= htmlspecialchars($standort['name']) ?></option>
             <?php endforeach; ?>
         </select>
     </label>
-    <label id="preis-feld">Preis (CHF)
-        <input type="text" name="verkaufspreis" placeholder="34.90">
+    <label>Preis in CHF (nur bei Verkauf)
+        <input type="number" name="verkaufspreis" step="0.05" min="0">
     </label>
     <button>Hinzufügen</button>
 </form>
 
-<script>
-// JavaScript 1: Sicherheitsfrage vor jedem Löschen
-document.querySelectorAll('.loeschen-form').forEach(function (formular) {
-    formular.addEventListener('submit', function (ereignis) {
-        if (!confirm('Wirklich löschen?')) {
-            ereignis.preventDefault();   // Abbrechen: Formular wird nicht gesendet
-        }
-    });
-});
-
-// JavaScript 2: Preisfeld nur anzeigen, wenn "Verkauf" gewählt ist
-const auswahl = document.getElementById('verwendungsart');
-const preisFeld = document.getElementById('preis-feld');
-function preisUmschalten() {
-    preisFeld.style.display = auswahl.value === 'verkauf' ? '' : 'none';
-}
-auswahl.addEventListener('change', preisUmschalten);
-preisUmschalten();
-</script>
-
-<?php require __DIR__ . '/inc/footer.php'; ?>
+<?php require 'footer.php'; ?>
