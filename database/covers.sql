@@ -1,4 +1,4 @@
--- Cover-Bilder den Schallplatten zuordnen.
+-- Cover-Bilder den Schallplatten zuordnen (alle 54 Platten).
 -- Die Bilder liegen im Ordner uploads/ und kommen per Git (Push -> Plesk-Pull) auf den Server.
 -- In der Datenbank steht nur der Dateiname (keine Binärdaten). Zuordnung über den Titel.
 UPDATE schallplatte SET bild_url = 'aa8ac61ddc048d992e323e145f011b55.jpg' WHERE titel = 'The Dark Side of the Moon';
@@ -52,3 +52,6 @@ UPDATE schallplatte SET bild_url = '3f22964949656e0b5e9de4027bac8be4.jpg' WHERE 
 UPDATE schallplatte SET bild_url = '9d8fbf24244f9a3681761bbd9b1ffcf0.jpg' WHERE titel = 'Natty Dread';
 UPDATE schallplatte SET bild_url = '8da84cd3786c553d38197cae5b92ceee.jpg' WHERE titel = 'Exodus';
 UPDATE schallplatte SET bild_url = '042006b4c98e4fa079a8a8a2555e739d.jpg' WHERE titel = 'Legend';
+UPDATE schallplatte SET bild_url = '02e35625341ecdc8040eaf5c1eaa8df2.jpg' WHERE titel = 'Animals';
+UPDATE schallplatte SET bild_url = '85077e7b8b637a9e1aebaf9a114a2457.jpg' WHERE titel = 'Blackstar';
+UPDATE schallplatte SET bild_url = '2439536256816cf5df186d74cbc2ae41.jpg' WHERE titel = 'Bossbaby Tape';
