@@ -7,6 +7,7 @@
 </head>
 <body>
 <header>
+    <img src="assets/logo.png" alt="Logo SPINNIN'">
     <strong>SPINNIN'</strong>
     <nav>
         <a href="index.php">Schallplatten</a> |
