@@ -129,3 +129,19 @@ DELETE FROM schallplatte WHERE schallplatte_id = 36;
 
 -- kunden.php: Kunde löschen (geht nicht, wenn er Reservierungen hat)
 DELETE FROM kunde WHERE kunde_id = 7;
+
+
+-- ===== Datenbank-Regeln (in phpMyAdmin ausgeführt) =====
+
+-- Abholfrist der ersten Testdaten auf 3 Tage vereinheitlicht
+UPDATE reservierung
+SET abholfrist = DATE_ADD(DATE(reserviert_am), INTERVAL 3 DAY)
+WHERE reservierung_id BETWEEN 1 AND 8;
+
+-- Prüfregel: Verkauf braucht einen Preis über 0, Verleih hat keinen Preis.
+-- Wichtig: "IS NOT NULL" braucht es, weil ein Vergleich mit NULL weder wahr noch falsch ist
+-- und CHECK die Zeile sonst durchlässt.
+ALTER TABLE exemplar ADD CONSTRAINT preis_regel CHECK (
+  (verwendungsart = 'verkauf' AND verkaufspreis IS NOT NULL AND verkaufspreis > 0)
+  OR (verwendungsart = 'verleih' AND verkaufspreis IS NULL)
+);

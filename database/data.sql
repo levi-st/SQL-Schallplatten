@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Erstellungszeit: 17. Dez 2026 um 16:47
+-- Erstellungszeit: 18. Dez 2026 um 09:39
 -- Server-Version: 10.6.23-MariaDB-0ubuntu0.22.04.1
--- PHP-Version: 8.4.28
+-- PHP-Version: 8.4.29
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -274,14 +274,14 @@ CREATE TABLE `reservierung` (
 --
 
 INSERT INTO `reservierung` (`reservierung_id`, `reserviert_am`, `abholfrist`, `ausgeliehen_am`, `faellig_am`, `zurueckgegeben_am`, `status`, `kunde_id`, `exemplar_id`) VALUES
-(1, '2026-12-08 14:30:00', '2026-12-15', NULL, NULL, NULL, 'abgeholt', 1, 35),
-(2, '2026-12-01 10:15:00', NULL, '2026-12-02', '2026-12-16', '2026-12-17', 'zurueckgegeben', 2, 102),
-(3, '2026-11-10 16:00:00', NULL, '2026-11-11', '2026-11-25', '2026-11-24', 'zurueckgegeben', 3, 120),
-(4, '2026-11-20 09:45:00', '2026-11-27', NULL, NULL, NULL, 'storniert', 4, 80),
-(5, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 95),
-(6, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 108),
-(7, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 114),
-(8, '2026-12-03 11:00:00', NULL, '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 119),
+(1, '2026-12-08 14:30:00', '2026-12-11', NULL, NULL, NULL, 'abgeholt', 1, 35),
+(2, '2026-12-01 10:15:00', '2026-12-04', '2026-12-02', '2026-12-16', '2026-12-17', 'zurueckgegeben', 2, 102),
+(3, '2026-11-10 16:00:00', '2026-11-13', '2026-11-11', '2026-11-25', '2026-11-24', 'zurueckgegeben', 3, 120),
+(4, '2026-11-20 09:45:00', '2026-11-23', NULL, NULL, NULL, 'storniert', 4, 80),
+(5, '2026-12-03 11:00:00', '2026-12-06', '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 95),
+(6, '2026-12-03 11:00:00', '2026-12-06', '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 108),
+(7, '2026-12-03 11:00:00', '2026-12-06', '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 114),
+(8, '2026-12-03 11:00:00', '2026-12-06', '2026-12-05', '2026-12-19', NULL, 'ausgeliehen', 6, 119),
 (9, '2026-12-17 16:44:01', '2026-12-20', '2026-12-17', '2026-12-31', '2026-12-17', 'zurueckgegeben', 7, 116),
 (10, '2026-12-17 16:44:07', '2026-12-20', NULL, NULL, NULL, 'storniert', 7, 38),
 (11, '2026-12-17 16:44:32', '2026-12-20', NULL, NULL, NULL, 'abgeholt', 7, 38);
@@ -550,7 +550,7 @@ ALTER TABLE `standort`
 -- AUTO_INCREMENT für Tabelle `exemplar`
 --
 ALTER TABLE `exemplar`
-  MODIFY `exemplar_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=141;
+  MODIFY `exemplar_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT für Tabelle `genre`
@@ -580,7 +580,7 @@ ALTER TABLE `reservierung`
 -- AUTO_INCREMENT für Tabelle `schallplatte`
 --
 ALTER TABLE `schallplatte`
-  MODIFY `schallplatte_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=57;
+  MODIFY `schallplatte_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=58;
 
 --
 -- AUTO_INCREMENT für Tabelle `standort`
@@ -618,6 +618,11 @@ ALTER TABLE `schallplatte`
 ALTER TABLE `schallplatte_genre`
   ADD CONSTRAINT `schallplatte_genre_ibfk_1` FOREIGN KEY (`schallplatte_id`) REFERENCES `schallplatte` (`schallplatte_id`) ON DELETE CASCADE,
   ADD CONSTRAINT `schallplatte_genre_ibfk_2` FOREIGN KEY (`genre_id`) REFERENCES `genre` (`genre_id`) ON DELETE CASCADE;
+--
+-- Preisregel (CHECK). phpMyAdmin lässt sie beim Export weg, darum hier von Hand ergänzt.
+--
+ALTER TABLE `exemplar`
+  ADD CONSTRAINT `preis_regel` CHECK ((`verwendungsart` = 'verkauf' AND `verkaufspreis` IS NOT NULL AND `verkaufspreis` > 0) OR (`verwendungsart` = 'verleih' AND `verkaufspreis` IS NULL));
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
