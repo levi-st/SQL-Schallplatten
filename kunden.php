@@ -31,22 +31,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $vorname = $_POST['vorname'] === '' ? null : $_POST['vorname'];
         $telefon = $_POST['telefon'] === '' ? null : $_POST['telefon'];
 
-        try {
-            if ($_POST['kunde_id'] > 0) {
-                $stmt = $pdo->prepare('UPDATE kunde SET vorname = ?, nachname = ?, email = ?, telefon = ? WHERE kunde_id = ?');
-                $stmt->execute([$vorname, $_POST['nachname'], $_POST['email'], $telefon, $_POST['kunde_id']]);
-            } else {
-                $stmt = $pdo->prepare('INSERT INTO kunde (vorname, nachname, email, telefon) VALUES (?, ?, ?, ?)');
-                $stmt->execute([$vorname, $_POST['nachname'], $_POST['email'], $telefon]);
-            }
-            header('Location: kunden.php');
-            exit;
-        } catch (PDOException $e) {
-            // Fehlercode 23000: die Spalte email ist UNIQUE, die Adresse gibt es schon
-            if ($e->getCode() == 23000) {
-                $fehler = 'Diese E-Mail-Adresse gibt es schon.';
-            } else {
-                $fehler = 'Der Kunde konnte nicht gespeichert werden.';
+        // Auch auf dem Server prüfen, denn die Prüfung im Browser kann man umgehen
+        if (trim($_POST['nachname']) === '' || !filter_var($_POST['email'], FILTER_VALIDATE_EMAIL)) {
+            $fehler = 'Bitte einen Namen und eine gültige E-Mail-Adresse eingeben.';
+        } else {
+            try {
+                if ($_POST['kunde_id'] > 0) {
+                    $stmt = $pdo->prepare('UPDATE kunde SET vorname = ?, nachname = ?, email = ?, telefon = ? WHERE kunde_id = ?');
+                    $stmt->execute([$vorname, $_POST['nachname'], $_POST['email'], $telefon, $_POST['kunde_id']]);
+                } else {
+                    $stmt = $pdo->prepare('INSERT INTO kunde (vorname, nachname, email, telefon) VALUES (?, ?, ?, ?)');
+                    $stmt->execute([$vorname, $_POST['nachname'], $_POST['email'], $telefon]);
+                }
+                header('Location: kunden.php');
+                exit;
+            } catch (PDOException $e) {
+                // Fehlercode 23000: die Spalte email ist UNIQUE, die Adresse gibt es schon
+                if ($e->getCode() == 23000) {
+                    $fehler = 'Diese E-Mail-Adresse gibt es schon.';
+                } else {
+                    $fehler = 'Der Kunde konnte nicht gespeichert werden.';
+                }
             }
         }
     }

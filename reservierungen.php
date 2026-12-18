@@ -1,51 +1,65 @@
 <?php
 require 'db.php';
 
+$fehler = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aktion = $_POST['aktion'];
-    $exemplarId = $_POST['exemplar_id'];
 
-    if ($aktion === 'reservieren') {
-        // Nur reservieren, wenn das Exemplar noch frei ist
-        $stmt = $pdo->prepare("UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = ? AND status = 'verfuegbar'");
-        $stmt->execute([$exemplarId]);
-        if ($stmt->rowCount() === 1) {
-            $stmt = $pdo->prepare('INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
-                                   VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), ?, ?)');
-            $stmt->execute([$_POST['kunde_id'], $exemplarId]);
-        }
-    } elseif (in_array($aktion, ['ausleihen', 'abholen', 'zurueckgeben', 'stornieren'])) {
-        $reservierungId = $_POST['reservierung_id'];
+    // Transaktion: Exemplar und Reservierung werden immer zusammen geändert.
+    // Geht ein Befehl schief, macht rollBack() alles rückgängig.
+    try {
+        $pdo->beginTransaction();
 
-        if ($aktion === 'ausleihen') {
-            $stmt = $pdo->prepare("UPDATE reservierung
-                                   SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(),
-                                       faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
-                                   WHERE reservierung_id = ? AND status = 'reserviert'");
-            $neuerStatus = 'ausgeliehen';
-        }
-        if ($aktion === 'abholen') {
-            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'abgeholt'
-                                   WHERE reservierung_id = ? AND status = 'reserviert'");
-            $neuerStatus = 'verkauft';
-        }
-        if ($aktion === 'zurueckgeben') {
-            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
-                                   WHERE reservierung_id = ? AND status = 'ausgeliehen'");
-            $neuerStatus = 'verfuegbar';
-        }
-        if ($aktion === 'stornieren') {
-            $stmt = $pdo->prepare("UPDATE reservierung SET status = 'storniert'
-                                   WHERE reservierung_id = ? AND status = 'reserviert'");
-            $neuerStatus = 'verfuegbar';
-        }
-        $stmt->execute([$reservierungId]);
+        if ($aktion === 'reservieren') {
+            // Nur reservieren, wenn das Exemplar noch frei ist
+            $stmt = $pdo->prepare("UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = ? AND status = 'verfuegbar'");
+            $stmt->execute([$_POST['exemplar_id'] ?? 0]);
+            if ($stmt->rowCount() === 1) {
+                $stmt = $pdo->prepare('INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
+                                       VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), ?, ?)');
+                $stmt->execute([$_POST['kunde_id'] ?? 0, $_POST['exemplar_id']]);
+            }
+        } elseif (in_array($aktion, ['ausleihen', 'abholen', 'zurueckgeben', 'stornieren'])) {
+            $reservierungId = $_POST['reservierung_id'];
 
-        // Exemplar nur ändern, wenn sich die Reservierung wirklich geändert hat (z. B. nicht beim Neuladen)
-        if ($stmt->rowCount() === 1) {
-            $stmt = $pdo->prepare('UPDATE exemplar SET status = ? WHERE exemplar_id = ?');
-            $stmt->execute([$neuerStatus, $exemplarId]);
+            if ($aktion === 'ausleihen') {
+                $stmt = $pdo->prepare("UPDATE reservierung
+                                       SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(),
+                                           faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
+                                       WHERE reservierung_id = ? AND status = 'reserviert'");
+                $neuerStatus = 'ausgeliehen';
+            }
+            if ($aktion === 'abholen') {
+                $stmt = $pdo->prepare("UPDATE reservierung SET status = 'abgeholt'
+                                       WHERE reservierung_id = ? AND status = 'reserviert'");
+                $neuerStatus = 'verkauft';
+            }
+            if ($aktion === 'zurueckgeben') {
+                $stmt = $pdo->prepare("UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
+                                       WHERE reservierung_id = ? AND status = 'ausgeliehen'");
+                $neuerStatus = 'verfuegbar';
+            }
+            if ($aktion === 'stornieren') {
+                $stmt = $pdo->prepare("UPDATE reservierung SET status = 'storniert'
+                                       WHERE reservierung_id = ? AND status = 'reserviert'");
+                $neuerStatus = 'verfuegbar';
+            }
+            $stmt->execute([$reservierungId]);
+
+            // Exemplar nur ändern, wenn sich die Reservierung wirklich geändert hat (z. B. nicht beim Neuladen).
+            // Die Exemplar-Nummer holen wir aus der Reservierung, nicht aus dem Formular.
+            if ($stmt->rowCount() === 1) {
+                $stmt = $pdo->prepare('UPDATE exemplar SET status = ?
+                                       WHERE exemplar_id = (SELECT exemplar_id FROM reservierung WHERE reservierung_id = ?)');
+                $stmt->execute([$neuerStatus, $reservierungId]);
+            }
         }
+
+        $pdo->commit();
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        $fehler = 'Das hat nicht geklappt. Es wurde nichts geändert.';
     }
 }
 
@@ -72,6 +86,10 @@ require 'header.php';
 ?>
 
 <h1>Reservierungen und Ausleihen</h1>
+
+<?php if ($fehler): ?>
+    <p class="fehler"><?= $fehler ?></p>
+<?php endif; ?>
 
 <table>
     <tr>
@@ -104,7 +122,6 @@ require 'header.php';
             <td>
                 <form method="post">
                     <input type="hidden" name="reservierung_id" value="<?= $r['reservierung_id'] ?>">
-                    <input type="hidden" name="exemplar_id" value="<?= $r['exemplar_id'] ?>">
                     <?php if ($r['status'] === 'reserviert' && $r['verwendungsart'] === 'verleih'): ?>
                         <button name="aktion" value="ausleihen">Ausleihen</button>
                     <?php endif; ?>

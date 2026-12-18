@@ -2,6 +2,7 @@
 -- In PHP stehen statt fixer Werte Fragezeichen (Prepared Statements).
 -- Hier sind Beispielwerte eingesetzt, damit man alles in phpMyAdmin ausprobieren kann.
 -- Achtung: INSERT, UPDATE und DELETE verändern die Daten.
+-- Darum am besten in einer Test-Datenbank ausprobieren (data.sql dort importieren).
 
 
 -- ===== SELECT mit JOIN =====
@@ -88,10 +89,20 @@ VALUES ('verkauf', 'neu', 34.90, 36, 1);
 INSERT INTO kunde (vorname, nachname, email, telefon)
 VALUES (NULL, 'Beispiel AG', 'info@beispiel.example.ch', NULL);
 
--- reservierungen.php: Exemplar sperren (nur wenn frei), dann Reservierung mit 3 Tagen Abholfrist
-UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = 130 AND status = 'verfuegbar';
+-- Genre-Zuordnung mit INSERT ... SELECT (Doku 4.3): allen Nirvana-Alben (Künstler 11) das Genre Grunge (5) geben.
+-- Wurde einmal ausgeführt. Nochmals ausführen gibt Fehler #1062 (doppelter Primärschlüssel).
+-- INSERT INTO schallplatte_genre (schallplatte_id, genre_id)
+-- SELECT schallplatte_id, 5 FROM schallplatte WHERE kuenstler_id = 11;
+
+-- reservierungen.php: Verleih-Exemplar 102 für Kunde 1 reservieren (3 Tage Abholfrist).
+-- Transaktion: Exemplar und Reservierung werden zusammen geändert, entweder beide oder keins.
+-- In PHP läuft das INSERT nur, wenn das UPDATE eine Zeile geändert hat (rowCount).
+START TRANSACTION;
+UPDATE exemplar SET status = 'reserviert' WHERE exemplar_id = 102 AND status = 'verfuegbar';
 INSERT INTO reservierung (abholfrist, kunde_id, exemplar_id)
-VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), 1, 130);
+VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), 1, 102);
+COMMIT;
+SET @res = LAST_INSERT_ID();  -- Nummer der neuen Reservierung merken (nur für die Beispiele hier)
 
 
 -- ===== UPDATE =====
@@ -105,16 +116,24 @@ WHERE schallplatte_id = 36;
 UPDATE kunde SET vorname = 'Lena', nachname = 'Meier', email = 'lena.meier@example.ch', telefon = NULL
 WHERE kunde_id = 1;
 
--- reservierungen.php: ausleihen (14 Tage)
+-- reservierungen.php: die neue Reservierung ausleihen (14 Tage).
+-- Die Exemplar-Nummer kommt über die Unterabfrage aus der Reservierung.
+-- In PHP läuft das zweite UPDATE nur, wenn das erste eine Zeile geändert hat (rowCount).
+START TRANSACTION;
 UPDATE reservierung
 SET status = 'ausgeliehen', ausgeliehen_am = CURDATE(), faellig_am = DATE_ADD(CURDATE(), INTERVAL 14 DAY)
-WHERE reservierung_id = 1 AND status = 'reserviert';
-UPDATE exemplar SET status = 'ausgeliehen' WHERE exemplar_id = 35;
+WHERE reservierung_id = @res AND status = 'reserviert';
+UPDATE exemplar SET status = 'ausgeliehen'
+WHERE exemplar_id = (SELECT exemplar_id FROM reservierung WHERE reservierung_id = @res);
+COMMIT;
 
 -- reservierungen.php: zurückgeben
+START TRANSACTION;
 UPDATE reservierung SET status = 'zurueckgegeben', zurueckgegeben_am = CURDATE()
-WHERE reservierung_id = 2 AND status = 'ausgeliehen';
-UPDATE exemplar SET status = 'verfuegbar' WHERE exemplar_id = 102;
+WHERE reservierung_id = @res AND status = 'ausgeliehen';
+UPDATE exemplar SET status = 'verfuegbar'
+WHERE exemplar_id = (SELECT exemplar_id FROM reservierung WHERE reservierung_id = @res);
+COMMIT;
 
 -- Cover den Platten zuordnen: siehe covers.sql
 

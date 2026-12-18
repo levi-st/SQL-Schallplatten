@@ -17,9 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($_POST['verwendungsart'] === 'verleih') {
                 $preis = null;
             }
-            $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
-                                   VALUES (?, ?, ?, ?, ?)');
-            $stmt->execute([$_POST['verwendungsart'], $_POST['zustand'], $preis, $id, $_POST['standort_id']]);
+            try {
+                $stmt = $pdo->prepare('INSERT INTO exemplar (verwendungsart, zustand, verkaufspreis, schallplatte_id, standort_id)
+                                       VALUES (?, ?, ?, ?, ?)');
+                $stmt->execute([$_POST['verwendungsart'], $_POST['zustand'], $preis, $id, $_POST['standort_id']]);
+            } catch (PDOException $e) {
+                $fehler = 'Das Exemplar konnte nicht gespeichert werden.';
+            }
         }
     }
 
