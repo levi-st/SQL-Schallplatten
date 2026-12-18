@@ -10,6 +10,9 @@ if (isset($_GET['id'])) {
     $stmt = $pdo->prepare('SELECT * FROM kunde WHERE kunde_id = ?');
     $stmt->execute([$_GET['id']]);
     $kunde = $stmt->fetch();
+    if (!$kunde) {
+        exit('Diesen Kunden gibt es nicht.');
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -39,8 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: kunden.php');
             exit;
         } catch (PDOException $e) {
-            // Die Spalte email ist UNIQUE, eine doppelte Adresse gibt einen Fehler
-            $fehler = 'Diese E-Mail-Adresse gibt es schon.';
+            // Fehlercode 23000: die Spalte email ist UNIQUE, die Adresse gibt es schon
+            if ($e->getCode() == 23000) {
+                $fehler = 'Diese E-Mail-Adresse gibt es schon.';
+            } else {
+                $fehler = 'Der Kunde konnte nicht gespeichert werden.';
+            }
         }
     }
 }

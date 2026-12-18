@@ -57,7 +57,12 @@ CREATE TABLE exemplar (
     schallplatte_id  INT NOT NULL,
     standort_id      INT NOT NULL,
     FOREIGN KEY (schallplatte_id) REFERENCES schallplatte(schallplatte_id),
-    FOREIGN KEY (standort_id) REFERENCES standort(standort_id)
+    FOREIGN KEY (standort_id) REFERENCES standort(standort_id),
+    -- Verkauf braucht einen Preis über 0, Verleih hat keinen Preis (nachträglich mit ALTER TABLE ergänzt)
+    CONSTRAINT preis_regel CHECK (
+        (verwendungsart = 'verkauf' AND verkaufspreis IS NOT NULL AND verkaufspreis > 0)
+        OR (verwendungsart = 'verleih' AND verkaufspreis IS NULL)
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 'abgeholt' wurde nachträglich ergänzt (ALTER TABLE): reservierte Verkaufs-Exemplare, die abgeholt und gekauft wurden

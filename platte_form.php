@@ -12,6 +12,9 @@ if ($id > 0) {
     $stmt = $pdo->prepare('SELECT * FROM schallplatte WHERE schallplatte_id = ?');
     $stmt->execute([$id]);
     $platte = $stmt->fetch();
+    if (!$platte) {
+        exit('Diese Platte gibt es nicht.');
+    }
 
     $stmt = $pdo->prepare('SELECT genre_id FROM schallplatte_genre WHERE schallplatte_id = ?');
     $stmt->execute([$id]);
@@ -28,11 +31,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $platte['kuenstler_id'] = $_POST['kuenstler_id'];
     $gewaehlteGenres = $_POST['genres'] ?? [];
 
+    // YEAR erlaubt nur 1901 bis 2155
+    if (trim($platte['titel']) === '' || $platte['erscheinungsjahr'] < 1901 || $platte['erscheinungsjahr'] > 2155) {
+        $fehler = 'Bitte einen Titel und ein Jahr zwischen 1901 und 2155 eingeben.';
+    }
+
     // Bild-Upload (Methode aus dem Unterricht)
-    if ($_FILES['bild']['name'] !== '') {
+    if ($fehler === '' && $_FILES['bild']['name'] !== '') {
         $endung = strtolower(pathinfo($_FILES['bild']['name'], PATHINFO_EXTENSION));
 
-        if (!in_array($endung, ['jpg', 'jpeg', 'png'])) {
+        if ($_FILES['bild']['error'] !== UPLOAD_ERR_OK) {
+            $fehler = 'Das Bild konnte nicht hochgeladen werden (evtl. zu gross).';
+        } elseif (!in_array($endung, ['jpg', 'jpeg', 'png'])) {
             $fehler = 'Nur JPG- und PNG-Bilder sind erlaubt.';
         } elseif ($_FILES['bild']['size'] > 2 * 1024 * 1024) {
             $fehler = 'Das Bild darf höchstens 2 MB gross sein.';
@@ -41,8 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Zufälliger Name, damit keine Datei überschrieben wird
             $dateiname = bin2hex(random_bytes(16)) . '.' . $endung;
-            move_uploaded_file($_FILES['bild']['tmp_name'], 'uploads/' . $dateiname);
-            $platte['bild_url'] = $dateiname;
+            if (move_uploaded_file($_FILES['bild']['tmp_name'], 'uploads/' . $dateiname)) {
+                $platte['bild_url'] = $dateiname;
+            } else {
+                $fehler = 'Das Bild konnte nicht gespeichert werden.';
+            }
         }
     }
 

@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($aktion === 'exemplar_neu') {
         $preis = $_POST['verkaufspreis'];
-        if ($_POST['verwendungsart'] === 'verkauf' && $preis === '') {
-            $fehler = 'Verkaufs-Exemplare brauchen einen Preis.';
+        if ($_POST['verwendungsart'] === 'verkauf' && (!is_numeric($preis) || $preis <= 0)) {
+            $fehler = 'Verkaufs-Exemplare brauchen einen Preis über 0.';
         } else {
             // Verleih-Exemplare haben keinen Preis
             if ($_POST['verwendungsart'] === 'verleih') {

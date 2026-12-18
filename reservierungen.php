@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    VALUES (DATE_ADD(CURDATE(), INTERVAL 3 DAY), ?, ?)');
             $stmt->execute([$_POST['kunde_id'], $exemplarId]);
         }
-    } else {
+    } elseif (in_array($aktion, ['ausleihen', 'abholen', 'zurueckgeben', 'stornieren'])) {
         $reservierungId = $_POST['reservierung_id'];
 
         if ($aktion === 'ausleihen') {
